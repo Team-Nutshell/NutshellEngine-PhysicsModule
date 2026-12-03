@@ -621,6 +621,8 @@ void NtshEngn::PhysicsModule::collisionsBroadphase() {
 
 				octreeData.aabb.size = (capsuleAABBMax - capsuleAABBMin) / 2.0f;
 			}
+
+			octreeData.excludedEntityGroups = collidable.excludedEntityGroups;
 		}
 		else {
 			continue;
@@ -677,7 +679,26 @@ void NtshEngn::PhysicsModule::collisionsBroadphase() {
 				broadphaseCollision.entity2 = std::max(i->object.entity, j->object.entity);
 
 				if (!i->object.isStatic || !j->object.isStatic) {
-					m_broadphaseCollisions.insert(broadphaseCollision);
+					bool excludeCollision = false;
+					for (const std::string& entityGroup : ecs->getEntityGroupsOfEntity(i->object.entity)) {
+						if (j->object.excludedEntityGroups.count(entityGroup) != 0) {
+							excludeCollision = true;
+							break;
+						}
+					}
+
+					if (!excludeCollision) {
+						for (const std::string& entityGroup : ecs->getEntityGroupsOfEntity(j->object.entity)) {
+							if (i->object.excludedEntityGroups.count(entityGroup) != 0) {
+								excludeCollision = true;
+								break;
+							}
+						}
+					}
+
+					if (!excludeCollision) {
+						m_broadphaseCollisions.insert(broadphaseCollision);
+					}
 				}
 			}
 		}

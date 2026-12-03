@@ -22,6 +22,7 @@ struct OctreeData {
 	NtshEngn::Entity entity;
 	bool isStatic;
 	AABB aabb;
+	std::set<std::string> excludedEntityGroups;
 };
 
 struct BroadphaseCollision {
