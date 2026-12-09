@@ -56,6 +56,10 @@ NtshEngn::Math::vec3 NtshEngn::PhysicsModule::getConstantForces() {
 	return Math::vec3(0.0f, 0.0f, 0.0f);
 }
 
+std::unordered_map<NtshEngn::Entity, NtshEngn::PhysicsRenderState> NtshEngn::PhysicsModule::getRenderStates() {
+	return std::unordered_map<NtshEngn::Entity, NtshEngn::PhysicsRenderState>();
+}
+
 void NtshEngn::PhysicsModule::setPhysicsUpdatesPerSecond(uint32_t physicsUpdatesPerSecond) {
 	NTSHENGN_UNUSED(physicsUpdatesPerSecond);
 	NTSHENGN_MODULE_FUNCTION_NOT_IMPLEMENTED();
