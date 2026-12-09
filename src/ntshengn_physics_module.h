@@ -75,6 +75,9 @@ namespace NtshEngn {
 		// Returns the constant forces
 		Math::vec3 getConstantForces();
 
+		// Returns the entities render states
+		const std::unordered_map<Entity, PhysicsRenderState>& getRenderStates();
+
 		// Sets the number of physics updates per second
 		void setPhysicsUpdatesPerSecond(uint32_t physicsUpdatesPerSecond);
 		// Returns the number of physics updates per second
@@ -82,6 +85,8 @@ namespace NtshEngn {
 
 	public:
 		const ComponentMask getComponentMask() const;
+
+		void onEntityComponentRemoved(Entity entity, Component componentID);
 
 	private:
 		void eulerIntegrator(float dtSeconds);
@@ -145,6 +150,11 @@ namespace NtshEngn {
 		float m_timeAccumulator = 0.0f;
 
 		Math::vec3 m_constantForces = Math::vec3(0.0f, -9.81f, 0.0f);
+
+		std::unordered_map<Entity, PhysicsRenderState> m_previousRenderStates;
+		std::unordered_map<Entity, PhysicsRenderState> m_currentRenderStates;
+		std::unordered_map<Entity, PhysicsRenderState> m_renderStates;
+		std::unordered_map<Entity, PhysicsRenderState> m_emptyRenderStates;
 
 		std::set<BroadphaseCollision> m_broadphaseCollisions;
 		std::vector<NarrowphaseCollision> m_narrowphaseCollisions;

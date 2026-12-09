@@ -23,6 +23,9 @@ void NtshEngn::PhysicsModule::update(float dt) {
 
 	uint32_t iterations = 0;
 	while ((m_timeAccumulator >= m_maxDeltaTime) && (iterations < m_maxIterations)) {
+		m_previousRenderStates = m_currentRenderStates;
+		m_currentRenderStates.clear();
+
 		// Call Scripts' physicsUpdate
 		profiler->startBlock("Scripts physicsUpdate");
 		scriptsPhysicsUpdate(m_maxDeltaTime);
@@ -46,6 +49,25 @@ void NtshEngn::PhysicsModule::update(float dt) {
 		m_timeAccumulator -= m_maxDeltaTime;
 
 		iterations++;
+	}
+
+	// Render Interpolation
+	m_renderStates.clear();
+	const float t = m_timeAccumulator / m_maxDeltaTime;
+	for (std::pair<const Entity, PhysicsRenderState>& currentRenderState : m_currentRenderStates) {
+		if (m_previousRenderStates.find(currentRenderState.first) != m_previousRenderStates.end()) {
+			const Rigidbody& entityRigidbody = ecs->getComponent<Rigidbody>(currentRenderState.first);
+			if (entityRigidbody.interpolatesRender) {
+				const PhysicsRenderState& previousObjectState = m_previousRenderStates[currentRenderState.first];
+				const PhysicsRenderState& currentObjectState = currentRenderState.second;
+
+				// Lerp position
+				m_renderStates[currentRenderState.first].position = Math::lerp(previousObjectState.position, currentObjectState.position, t);
+
+				// Slerp rotation
+				m_renderStates[currentRenderState.first].rotation = Math::slerp(previousObjectState.rotation, currentObjectState.rotation, t);
+			}
+		}
 	}
 }
 
@@ -152,6 +174,10 @@ NtshEngn::Math::vec3 NtshEngn::PhysicsModule::getConstantForces() {
 	return m_constantForces;
 }
 
+const std::unordered_map<NtshEngn::Entity, NtshEngn::PhysicsRenderState>& NtshEngn::PhysicsModule::getRenderStates() {
+	return ((frameManager->getMaxFPS() == 0) || (frameManager->getMaxFPS() > m_iterations)) ? m_renderStates : m_emptyRenderStates;
+}
+
 void NtshEngn::PhysicsModule::setPhysicsUpdatesPerSecond(uint32_t physicsUpdatesPerSecond) {
 	m_iterations = physicsUpdatesPerSecond;
 	if (m_iterations != 0) {
@@ -170,6 +196,12 @@ const NtshEngn::ComponentMask NtshEngn::PhysicsModule::getComponentMask() const 
 	componentMask.set(ecs->getComponentID<Collidable>());
 
 	return componentMask;
+}
+
+void NtshEngn::PhysicsModule::onEntityComponentRemoved(Entity entity, Component componentID) {
+	if (componentID == ecs->getComponentID<Rigidbody>()) {
+		m_currentRenderStates.erase(entity);
+	}
 }
 
 void NtshEngn::PhysicsModule::eulerIntegrator(float dt) {
@@ -196,6 +228,9 @@ void NtshEngn::PhysicsModule::eulerIntegrator(float dt) {
 					spin.a = 1.0f;
 					entityTransform.rotation = Math::normalize(spin * entityTransform.rotation);
 				}
+
+				m_currentRenderStates[entity].position = entityTransform.position;
+				m_currentRenderStates[entity].rotation = entityTransform.rotation;
 			}
 			else {
 				entityRigidbody.linearVelocity = { 0.0f, 0.0f, 0.0f };
@@ -228,8 +263,14 @@ void NtshEngn::PhysicsModule::collisionsResponse() {
 		const Rigidbody& entity1Rigidbody = ecs->getComponent<Rigidbody>(collision.entity1);
 		const Rigidbody& entity2Rigidbody = ecs->getComponent<Rigidbody>(collision.entity2);
 
-		ObjectDuringCollisionResponseState& entity1State = objectStates[collision.entity1];
-		ObjectDuringCollisionResponseState& entity2State = objectStates[collision.entity2];
+		ObjectDuringCollisionResponseState* entity1State = nullptr;
+		if (!entity1Rigidbody.isStatic) {
+			entity1State = &objectStates[collision.entity1];
+		}
+		ObjectDuringCollisionResponseState* entity2State = nullptr;
+		if (!entity2Rigidbody.isStatic) {
+			entity2State = &objectStates[collision.entity2];
+		}
 
 		// Position correction
 		Math::vec3 correction = std::max(collision.intersectionDepth, 0.0f) * collision.intersectionNormal;
@@ -240,26 +281,26 @@ void NtshEngn::PhysicsModule::collisionsResponse() {
 		}
 
 		if (!entity1Rigidbody.isStatic) {
-			if (std::abs(correction.x) > std::abs(entity1State.position.x)) {
-				entity1State.position.x = -correction.x;
+			if (std::abs(correction.x) > std::abs(entity1State->position.x)) {
+				entity1State->position.x = -correction.x;
 			}
-			if (std::abs(correction.y) > std::abs(entity1State.position.y)) {
-				entity1State.position.y = -correction.y;
+			if (std::abs(correction.y) > std::abs(entity1State->position.y)) {
+				entity1State->position.y = -correction.y;
 			}
-			if (std::abs(correction.z) > std::abs(entity1State.position.z)) {
-				entity1State.position.z = -correction.z;
+			if (std::abs(correction.z) > std::abs(entity1State->position.z)) {
+				entity1State->position.z = -correction.z;
 			}
 		}
 
 		if (!entity2Rigidbody.isStatic) {
-			if (std::abs(correction.x) > std::abs(entity2State.position.x)) {
-				entity2State.position.x = correction.x;
+			if (std::abs(correction.x) > std::abs(entity2State->position.x)) {
+				entity2State->position.x = correction.x;
 			}
-			if (std::abs(correction.y) > std::abs(entity2State.position.y)) {
-				entity2State.position.y = correction.y;
+			if (std::abs(correction.y) > std::abs(entity2State->position.y)) {
+				entity2State->position.y = correction.y;
 			}
-			if (std::abs(correction.z) > std::abs(entity2State.position.z)) {
-				entity2State.position.z = correction.z;
+			if (std::abs(correction.z) > std::abs(entity2State->position.z)) {
+				entity2State->position.z = correction.z;
 			}
 		}
 
@@ -382,49 +423,49 @@ void NtshEngn::PhysicsModule::collisionsResponse() {
 		}
 
 		if (!entity1Rigidbody.isStatic) {
-			if (std::abs(entity1CollisionLinearVelocity.x) > std::abs(entity1State.linearVelocity.x)) {
-				entity1State.linearVelocity.x = entity1CollisionLinearVelocity.x;
+			if (std::abs(entity1CollisionLinearVelocity.x) > std::abs(entity1State->linearVelocity.x)) {
+				entity1State->linearVelocity.x = entity1CollisionLinearVelocity.x;
 			}
-			if (std::abs(entity1CollisionLinearVelocity.y) > std::abs(entity1State.linearVelocity.y)) {
-				entity1State.linearVelocity.y = entity1CollisionLinearVelocity.y;
+			if (std::abs(entity1CollisionLinearVelocity.y) > std::abs(entity1State->linearVelocity.y)) {
+				entity1State->linearVelocity.y = entity1CollisionLinearVelocity.y;
 			}
-			if (std::abs(entity1CollisionLinearVelocity.z) > std::abs(entity1State.linearVelocity.z)) {
-				entity1State.linearVelocity.z = entity1CollisionLinearVelocity.z;
+			if (std::abs(entity1CollisionLinearVelocity.z) > std::abs(entity1State->linearVelocity.z)) {
+				entity1State->linearVelocity.z = entity1CollisionLinearVelocity.z;
 			}
 
-			if (!entity1Rigidbody.lockRotation) {
-				if (std::abs(entity1CollisionAngularVelocity.x) > std::abs(entity1State.angularVelocity.x)) {
-					entity1State.angularVelocity.x = entity1CollisionAngularVelocity.x;
+			if (!entity1Rigidbody.isRotationLocked) {
+				if (std::abs(entity1CollisionAngularVelocity.x) > std::abs(entity1State->angularVelocity.x)) {
+					entity1State->angularVelocity.x = entity1CollisionAngularVelocity.x;
 				}
-				if (std::abs(entity1CollisionAngularVelocity.y) > std::abs(entity1State.angularVelocity.y)) {
-					entity1State.angularVelocity.y = entity1CollisionAngularVelocity.y;
+				if (std::abs(entity1CollisionAngularVelocity.y) > std::abs(entity1State->angularVelocity.y)) {
+					entity1State->angularVelocity.y = entity1CollisionAngularVelocity.y;
 				}
-				if (std::abs(entity1CollisionAngularVelocity.z) > std::abs(entity1State.angularVelocity.z)) {
-					entity1State.angularVelocity.z = entity1CollisionAngularVelocity.z;
+				if (std::abs(entity1CollisionAngularVelocity.z) > std::abs(entity1State->angularVelocity.z)) {
+					entity1State->angularVelocity.z = entity1CollisionAngularVelocity.z;
 				}
 			}
 		}
 
 		if (!entity2Rigidbody.isStatic) {
-			if (std::abs(entity2CollisionLinearVelocity.x) > std::abs(entity2State.linearVelocity.x)) {
-				entity2State.linearVelocity.x = entity2CollisionLinearVelocity.x;
+			if (std::abs(entity2CollisionLinearVelocity.x) > std::abs(entity2State->linearVelocity.x)) {
+				entity2State->linearVelocity.x = entity2CollisionLinearVelocity.x;
 			}
-			if (std::abs(entity2CollisionLinearVelocity.y) > std::abs(entity2State.linearVelocity.y)) {
-				entity2State.linearVelocity.y = entity2CollisionLinearVelocity.y;
+			if (std::abs(entity2CollisionLinearVelocity.y) > std::abs(entity2State->linearVelocity.y)) {
+				entity2State->linearVelocity.y = entity2CollisionLinearVelocity.y;
 			}
-			if (std::abs(entity2CollisionLinearVelocity.z) > std::abs(entity2State.linearVelocity.z)) {
-				entity2State.linearVelocity.z = entity2CollisionLinearVelocity.z;
+			if (std::abs(entity2CollisionLinearVelocity.z) > std::abs(entity2State->linearVelocity.z)) {
+				entity2State->linearVelocity.z = entity2CollisionLinearVelocity.z;
 			}
 
-			if (!entity2Rigidbody.lockRotation) {
-				if (std::abs(entity2CollisionAngularVelocity.x) > std::abs(entity2State.angularVelocity.x)) {
-					entity2State.angularVelocity.x = entity2CollisionAngularVelocity.x;
+			if (!entity2Rigidbody.isRotationLocked) {
+				if (std::abs(entity2CollisionAngularVelocity.x) > std::abs(entity2State->angularVelocity.x)) {
+					entity2State->angularVelocity.x = entity2CollisionAngularVelocity.x;
 				}
-				if (std::abs(entity2CollisionAngularVelocity.y) > std::abs(entity2State.angularVelocity.y)) {
-					entity2State.angularVelocity.y = entity2CollisionAngularVelocity.y;
+				if (std::abs(entity2CollisionAngularVelocity.y) > std::abs(entity2State->angularVelocity.y)) {
+					entity2State->angularVelocity.y = entity2CollisionAngularVelocity.y;
 				}
-				if (std::abs(entity2CollisionAngularVelocity.z) > std::abs(entity2State.angularVelocity.z)) {
-					entity2State.angularVelocity.z = entity2CollisionAngularVelocity.z;
+				if (std::abs(entity2CollisionAngularVelocity.z) > std::abs(entity2State->angularVelocity.z)) {
+					entity2State->angularVelocity.z = entity2CollisionAngularVelocity.z;
 				}
 			}
 		}
@@ -441,6 +482,9 @@ void NtshEngn::PhysicsModule::collisionsResponse() {
 		if (!entityRigidbody.isRotationLocked) {
 			entityRigidbody.angularVelocity += objectState.second.angularVelocity;
 		}
+
+		m_currentRenderStates[objectState.first].position = entityTransform.position;
+		m_currentRenderStates[objectState.first].rotation = entityTransform.rotation;
 	}
 
 	// Call scripts onCollisionEnter, onCollisionStill and onCollisionExit
