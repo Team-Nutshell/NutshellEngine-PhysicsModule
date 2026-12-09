@@ -75,6 +75,11 @@ namespace NtshEngn {
 		// Returns the constant forces
 		Math::vec3 getConstantForces();
 
+		// Sets the number of physics updates per second
+		void setPhysicsUpdatesPerSecond(uint32_t physicsUpdatesPerSecond);
+		// Returns the number of physics updates per second
+		uint32_t getPhysicsUpdatesPerSecond();
+
 	public:
 		const ComponentMask getComponentMask() const;
 
@@ -134,8 +139,9 @@ namespace NtshEngn {
 		void scriptsPhysicsUpdate(float dt);
 
 	private:
-		const uint32_t m_maxIterations = 60;
-		const float m_maxDeltaTime = 1.0f / 60.0f;
+		uint32_t m_maxIterations = 60;
+		uint32_t m_iterations = 60;
+		float m_maxDeltaTime = 1.0f / 60.0f;
 		float m_timeAccumulator = 0.0f;
 
 		Math::vec3 m_constantForces = Math::vec3(0.0f, -9.81f, 0.0f);

@@ -15,6 +15,12 @@ void NtshEngn::PhysicsModule::init() {
 void NtshEngn::PhysicsModule::update(float dt) {
 	m_timeAccumulator += dt;
 
+	if (m_iterations == 0) {
+		m_timeAccumulator = 0.0f;
+
+		return;
+	}
+
 	uint32_t iterations = 0;
 	while ((m_timeAccumulator >= m_maxDeltaTime) && (iterations < m_maxIterations)) {
 		// Call Scripts' physicsUpdate
@@ -144,6 +150,18 @@ void NtshEngn::PhysicsModule::setConstantForces(const Math::vec3& constantForces
 
 NtshEngn::Math::vec3 NtshEngn::PhysicsModule::getConstantForces() {
 	return m_constantForces;
+}
+
+void NtshEngn::PhysicsModule::setPhysicsUpdatesPerSecond(uint32_t physicsUpdatesPerSecond) {
+	m_iterations = physicsUpdatesPerSecond;
+	if (m_iterations != 0) {
+		m_maxDeltaTime = 1.0f / static_cast<float>(m_iterations);
+	}
+	m_timeAccumulator = 0.0f;
+}
+
+uint32_t NtshEngn::PhysicsModule::getPhysicsUpdatesPerSecond() {
+	return m_iterations;
 }
 
 const NtshEngn::ComponentMask NtshEngn::PhysicsModule::getComponentMask() const {
