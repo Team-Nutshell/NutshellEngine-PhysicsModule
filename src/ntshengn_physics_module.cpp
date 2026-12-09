@@ -56,6 +56,15 @@ NtshEngn::Math::vec3 NtshEngn::PhysicsModule::getConstantForces() {
 	return Math::vec3(0.0f, 0.0f, 0.0f);
 }
 
+void NtshEngn::PhysicsModule::setPhysicsUpdatesPerSecond(uint32_t physicsUpdatesPerSecond) {
+	NTSHENGN_UNUSED(physicsUpdatesPerSecond);
+	NTSHENGN_MODULE_FUNCTION_NOT_IMPLEMENTED();
+}
+
+uint32_t NtshEngn::PhysicsModule::getPhysicsUpdatesPerSecond() {
+	return 0;
+}
+
 extern "C" NTSHENGN_MODULE_API NtshEngn::PhysicsModuleInterface* createModule() {
 	return new NtshEngn::PhysicsModule;
 }
