@@ -174,8 +174,12 @@ NtshEngn::Math::vec3 NtshEngn::PhysicsModule::getConstantForces() {
 	return m_constantForces;
 }
 
-const std::unordered_map<NtshEngn::Entity, NtshEngn::PhysicsRenderState>& NtshEngn::PhysicsModule::getRenderStates() {
-	return ((frameManager->getMaxFPS() == 0) || (frameManager->getMaxFPS() > m_iterations)) ? m_renderStates : m_emptyRenderStates;
+std::unordered_map<NtshEngn::Entity, NtshEngn::PhysicsRenderState> NtshEngn::PhysicsModule::getRenderStates() {
+	if ((frameManager->getMaxFPS() == 0) || (frameManager->getMaxFPS() > m_iterations)) {
+		return m_renderStates;
+	}
+
+	return {};
 }
 
 void NtshEngn::PhysicsModule::setPhysicsUpdatesPerSecond(uint32_t physicsUpdatesPerSecond) {

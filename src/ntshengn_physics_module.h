@@ -76,7 +76,7 @@ namespace NtshEngn {
 		Math::vec3 getConstantForces();
 
 		// Returns the entities render states
-		const std::unordered_map<Entity, PhysicsRenderState>& getRenderStates();
+		std::unordered_map<Entity, PhysicsRenderState> getRenderStates();
 
 		// Sets the number of physics updates per second
 		void setPhysicsUpdatesPerSecond(uint32_t physicsUpdatesPerSecond);
@@ -154,7 +154,6 @@ namespace NtshEngn {
 		std::unordered_map<Entity, PhysicsRenderState> m_previousRenderStates;
 		std::unordered_map<Entity, PhysicsRenderState> m_currentRenderStates;
 		std::unordered_map<Entity, PhysicsRenderState> m_renderStates;
-		std::unordered_map<Entity, PhysicsRenderState> m_emptyRenderStates;
 
 		std::set<BroadphaseCollision> m_broadphaseCollisions;
 		std::vector<NarrowphaseCollision> m_narrowphaseCollisions;
