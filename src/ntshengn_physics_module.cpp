@@ -173,7 +173,7 @@ void NtshEngn::PhysicsModule::eulerIntegrator(float dt) {
 
 				entityTransform.position += entityRigidbody.linearVelocity * dt;
 
-				if (!entityRigidbody.lockRotation) {
+				if (!entityRigidbody.isRotationLocked) {
 					Math::quat spin = (0.5f * dt) * Math::quat(0.0f, entityRigidbody.angularVelocity.x, entityRigidbody.angularVelocity.y, entityRigidbody.angularVelocity.z);
 					spin.a = 1.0f;
 					entityTransform.rotation = Math::normalize(spin * entityTransform.rotation);
@@ -299,7 +299,7 @@ void NtshEngn::PhysicsModule::collisionsResponse() {
 			if (!entity1Rigidbody.isStatic) {
 				entity1PointLinearVelocity -= invMass1 * impulse;
 
-				if (!entity1Rigidbody.lockRotation) {
+				if (!entity1Rigidbody.isRotationLocked) {
 					entity1PointAngularVelocity -= invInertia1 * Math::cross(collision.relativeIntersectionPoints[i].first, impulse);
 				}
 			}
@@ -307,7 +307,7 @@ void NtshEngn::PhysicsModule::collisionsResponse() {
 			if (!entity2Rigidbody.isStatic) {
 				entity2PointLinearVelocity += invMass2 * impulse;
 
-				if (!entity2Rigidbody.lockRotation) {
+				if (!entity2Rigidbody.isRotationLocked) {
 					entity2PointAngularVelocity += invInertia2 * Math::cross(collision.relativeIntersectionPoints[i].second, impulse);
 				}
 			}
@@ -344,7 +344,7 @@ void NtshEngn::PhysicsModule::collisionsResponse() {
 			if (!entity1Rigidbody.isStatic) {
 				entity1PointLinearVelocity -= invMass1 * friction;
 
-				if (!entity1Rigidbody.lockRotation) {
+				if (!entity1Rigidbody.isRotationLocked) {
 					entity1PointAngularVelocity -= invInertia1 * Math::cross(collision.relativeIntersectionPoints[i].first, friction);
 				}
 			}
@@ -352,7 +352,7 @@ void NtshEngn::PhysicsModule::collisionsResponse() {
 			if (!entity2Rigidbody.isStatic) {
 				entity2PointLinearVelocity += invMass2 * friction;
 
-				if (!entity2Rigidbody.lockRotation) {
+				if (!entity2Rigidbody.isRotationLocked) {
 					entity2PointAngularVelocity += invInertia2 * Math::cross(collision.relativeIntersectionPoints[i].second, friction);
 				}
 			}
@@ -420,7 +420,7 @@ void NtshEngn::PhysicsModule::collisionsResponse() {
 		entityTransform.position += objectState.second.position;
 		entityRigidbody.linearVelocity += objectState.second.linearVelocity;
 
-		if (!entityRigidbody.lockRotation) {
+		if (!entityRigidbody.isRotationLocked) {
 			entityRigidbody.angularVelocity += objectState.second.angularVelocity;
 		}
 	}
